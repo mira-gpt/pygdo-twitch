@@ -3,6 +3,8 @@ from __future__ import annotations
 from gdo.base.GDO_Module import GDO_Module
 from gdo.base.GDO import GDO
 from gdo.base.GDT import GDT
+from gdo.date.GDT_Timestamp import GDT_Timestamp
+from gdo.twitch.GDT_TwitchURL import GDT_TwitchURL
 from gdo.ui.GDT_Link import GDT_Link
 
 from typing import TYPE_CHECKING
@@ -12,6 +14,9 @@ if TYPE_CHECKING:
 
 
 class module_twitch(GDO_Module):
+
+    def gdo_dependencies(self) -> list[str]:
+        return ['date', 'ui']
 
     def gdo_classes(self) -> list[type[GDO]]:
         return []
@@ -26,7 +31,10 @@ class module_twitch(GDO_Module):
         return []
 
     def gdo_user_settings(self) -> list[GDT]:
-        return []
+        return [
+            GDT_TwitchURL().tooltip('tt_twitch_url'),
+            GDT_Timestamp('twitch_online').tooltip('tt_twitch_online'),
+        ]
 
     def gdo_init(self):
         pass

@@ -2,3 +2,8 @@ module_twitch = "Twitch"
 
 mt_twitch_overview = "twitchs"
 md_twitch_overview = "Overview of twitch"
+
+twitch_url = "Twitch channel URL"
+tt_twitch_url = "Optional HTTPS link to your Twitch channel, e.g. https://www.twitch.tv/your_channel."
+twitch_online = "Last online on Twitch"
+tt_twitch_online = "Optional timestamp for when the Twitch channel was last online."

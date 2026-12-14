@@ -1,0 +1,11 @@
+# Copy to gdo/twitch/secret.toml; never fill this example in place.
+[chat]
+client_id = ""
+client_secret = ""
+broadcaster_id = "" # Numeric Twitch ID of the channel owner, as a string.
+access_token = ""   # User token issued to the bot account, without a prefix.
+refresh_token = ""
+
+[broadcast]
+stream_key = ""     # Optional; not needed by the chatbot.
+hls_url = ""        # GLStream video.stream_asset.html?_asset=index.m3u8 URL.

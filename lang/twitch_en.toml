@@ -2,6 +2,10 @@ module_twitch = "Twitch"
 
 mt_twitch_overview = "twitchs"
 md_twitch_overview = "Overview of twitch"
+mt_twitch_stream = "Twitch publisher"
+md_twitch_stream = "Check, test, start, or stop the Twitch publisher for a running GLStream."
+err_twitch_stream = "Twitch publisher: %s"
+msg_twitch_stream = "Twitch publisher: %s"
 
 twitch_url = "Twitch channel URL"
 tt_twitch_url = "Optional HTTPS link to your Twitch channel, e.g. https://www.twitch.tv/your_channel."

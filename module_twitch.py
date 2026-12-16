@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from gdo.base.GDO_Module import GDO_Module
 from gdo.base.GDO import GDO
 from gdo.base.GDT import GDT
@@ -37,7 +39,15 @@ class module_twitch(GDO_Module):
         Connector.register(Twitch)
 
     def gdo_module_config(self) -> list[GDT]:
-        return []
+        return [GDT_TwitchURL('twitch_stream_url').tooltip('tt_twitch_url')]
+
+    def gdo_subscribe_events(self):
+        self.subscribe('video_stream_sources', self.on_stream_sources)
+
+    def on_stream_sources(self, sources):
+        url = self.get_config_val('twitch_stream_url')
+        if url and re.fullmatch(GDT_TwitchURL.CHANNEL_URL, url):
+            sources['Twitch'] = url
 
     def private_config(self) -> TwitchConfig:
         return TwitchConfig.load(self.file_path('secret.toml'))

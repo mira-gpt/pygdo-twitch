@@ -44,8 +44,11 @@ python3 -m gdo.twitch.oauth_setup authorize  # open the displayed URL in Chromeu
 python3 -m gdo.twitch.oauth_setup refresh    # manually rotate existing tokens when needed
 ```
 
-The helper saves the tokens directly to `secret.toml`; the connector does not
-refresh them automatically. Reconnect after updating the tokens.
+Dog validates the chat token at startup and at least hourly. It refreshes
+near expiry or on HTTP 401 and retries an unauthorized API call once.
+The service account needs write access to the private config's parent
+directory for atomic token rotation. If Twitch rejects the refresh token,
+run `authorize` again and reconnect. Manual changes also require reconnecting.
 
 ## Chat in Dog
 
@@ -68,6 +71,13 @@ running GLStream **playlist**, for example
 the HTML player. The sender consumes GLStream as configured: check the video
 scene and audio mix first. Output is H.264 720p30 at about 3 Mbps with
 two-second keyframes and AAC; it does not add motion detail to a 10 fps input.
+
+For the site's own GLStream playlist the worker tries the active WebRTC
+relay's loopback RTSP feed first. If FFmpeg cannot open it, the configured
+HLS playlist is the fallback. Other sites' playlists stay on HLS. Twitch
+still receives RTMPS. Keep secret.toml mode 0600, owned by Dog's Unix user.
+If deployment resets file ownership, symlink it to a private file outside
+the checkout. OAuth setup updates the target, preserving the link.
 
 From Dog's owner TCP or local Bash connector, run `.twitch.stream test`
 (using your connector's trigger) and check [Twitch Inspector](https://inspector.twitch.tv/).

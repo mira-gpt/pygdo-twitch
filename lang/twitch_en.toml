@@ -1,4 +1,5 @@
 module_twitch = "Twitch"
+cfg_twitch_stream_url = "GLStream: public Twitch channel URL"
 
 mt_twitch_overview = "twitchs"
 md_twitch_overview = "Overview of twitch"

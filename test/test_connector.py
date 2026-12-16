@@ -1,8 +1,60 @@
+import asyncio
+import tempfile
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import AsyncMock, Mock, patch
 
 from gdo.twitch.Twitch import Twitch, reconnect_url
+from gdo.twitch.config import TwitchConfig
+from gdo.twitch.oauth_setup import save
+
+
+class RefreshTest(IsolatedAsyncioTestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.path = Path(work.name) / 'secret.toml'
+        config = patch('gdo.twitch.Twitch.CONFIG', self.path)
+        config.start()
+        self.addCleanup(config.stop)
+        save(self.path, {'chat': {'client_id': 'app', 'client_secret': 'secret',
+                                  'access_token': 'old', 'refresh_token': 'refresh'},
+                         'broadcast': {'stream_key': 'untouched'}}, None)
+        self.chat = Twitch()
+        self.chat.config = TwitchConfig.load(self.path).chat
+        self.chat.headers = {'Authorization': 'Bearer old'}
+        self.info = {'client_id': 'app', 'user_id': '100', 'login': 'bot',
+                     'scopes': ['user:read:chat', 'user:write:chat'], 'expires_in': 7200}
+        self.tokens = {'access_token': 'new', 'refresh_token': 'rotated'}
+
+    async def test_invalid_startup_token(self):
+        self.chat._request = AsyncMock(side_effect=[PermissionError(), self.tokens, self.info])
+        self.assertEqual(self.info, await self.chat.validate())
+        saved = TwitchConfig.load(self.path)
+        self.assertEqual('untouched', saved.broadcast.stream_key)
+        self.assertEqual('rotated', saved.chat.refresh_token)
+        self.assertEqual('Bearer new', self.chat.headers['Authorization'])
+
+    async def test_near_expiry_and_concurrent_refresh(self):
+        self.chat._request = AsyncMock(side_effect=[
+            self.info | {'expires_in': 60}, self.tokens, self.info, self.info])
+        await asyncio.gather(self.chat.validate(), self.chat.refresh('old'))
+        self.assertEqual(1, sum(c.args[0] == 'POST' for c in self.chat._request.await_args_list))
+
+    async def test_reject_account_change(self):
+        self.chat.bot_id = '200'
+        self.chat._request = AsyncMock(side_effect=[self.tokens, self.info])
+        with self.assertRaises(RuntimeError):
+            await self.chat.refresh('old')
+        self.assertEqual('old', TwitchConfig.load(self.path).chat.access_token)
+
+    async def test_retry_unauthorized_only_once(self):
+        self.chat._request = AsyncMock(side_effect=[
+            PermissionError(), self.tokens, self.info, PermissionError()])
+        with self.assertRaises(PermissionError):
+            await self.chat.send_chat('hi')
+        self.assertEqual(4, self.chat._request.await_count)
 
 
 class ChatTest(IsolatedAsyncioTestCase):

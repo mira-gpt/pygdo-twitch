@@ -1,4 +1,4 @@
-"""Independent Twitch publisher: GLStream HLS -> FFmpeg encode -> RTMPS."""
+"""Independent Twitch publisher: GLStream RTSP or HLS -> FFmpeg -> RTMPS."""
 
 import atexit
 import os
@@ -35,10 +35,29 @@ def ingest_url(key, test):
     return INGEST + key + ('?bandwidthtest=true' if test else '')
 
 
+def local_feed(config_path, source):
+    """Only substitute this site's own GLStream, never a remote playlist."""
+    from gdo.base.Application import Application
+    from gdo.video.DirectStream import active_asset
+
+    Application.init(str(Path(config_path).absolute().parents[2]))
+    url = urlsplit(source)
+    if (url.hostname != Application.domain()
+            or url.path != Application.web_root().rstrip('/') + '/video.stream_asset.html'
+            or url.query != '_asset=index.m3u8'):
+        return None
+    playlist = active_asset(Application.files_path('secret_video_stream'), 'index.m3u8')
+    return 'rtsp://127.0.0.1:18554/' + playlist.parent.name if playlist else None
+
+
 def encode_command(source):
-    command = ['ffmpeg', '-hide_banner', '-nostdin', '-loglevel', 'error', '-rw_timeout', '10000000',
-               '-protocol_whitelist', 'http,https,tcp,tls,crypto', '-allowed_extensions', 'm3u8,ts,html',
-               '-live_start_index', '-1', '-f', 'hls']
+    command = ['ffmpeg', '-hide_banner', '-nostdin', '-loglevel', 'error']
+    if re.fullmatch(r'rtsp://127\.0\.0\.1:18554/run-[a-zA-Z0-9_-]+', source):
+        command += ['-rtsp_transport', 'tcp', '-timeout', '4000000', '-f', 'rtsp']
+    else:
+        input_url(source)
+        command += ['-rw_timeout', '10000000', '-protocol_whitelist', 'http,https,tcp,tls,crypto',
+                    '-allowed_extensions', 'm3u8,ts,html', '-live_start_index', '-1', '-f', 'hls']
     if source.startswith('https:'):
         command += ['-tls_verify', '1', '-ca_file', CA_FILE]
     return command + [
@@ -66,21 +85,35 @@ def remux(source, destination, options=None):
                     outgoing.mux(packet)
 
 
-def worker(config_path, test):
-    cfg = TwitchConfig.load(config_path).broadcast
-    process = subprocess.Popen(encode_command(input_url(cfg.hls_url)), stdout=subprocess.PIPE,
+def publish(source, destination):
+    process = subprocess.Popen(encode_command(source), stdout=subprocess.PIPE,
                                stderr=subprocess.DEVNULL)
     try:
-        remux(process.stdout, ingest_url(cfg.stream_key, test), {
+        if not process.stdout.peek(1):
+            return False
+        remux(process.stdout, destination, {
             'tls_verify': '1', 'ca_file': CA_FILE, 'rw_timeout': '10000000',
             'flvflags': 'no_duration_filesize',
         })
-        return process.wait(timeout=5)
+        return process.wait(timeout=5) == 0
     finally:
         process.stdout.close()
         if process.poll() is None:
             process.kill()
             process.wait()
+
+
+def worker(config_path, test):
+    cfg = TwitchConfig.load(config_path).broadcast
+    source = input_url(cfg.hls_url)
+    destination = ingest_url(cfg.stream_key, test)
+    try:
+        relay = local_feed(config_path, source)
+    except (ImportError, OSError, ValueError):
+        relay = None
+    if relay and publish(relay, destination):
+        return 0
+    return 0 if publish(source, destination) else 1
 
 
 class TwitchPublisher:

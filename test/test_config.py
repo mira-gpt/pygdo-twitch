@@ -27,7 +27,7 @@ class TwitchConfigTest(TestCase):
             self.assertEqual('fake-key', config.broadcast.stream_key)
             self.assertNotIn('fake-token', repr(config))
             self.assertNotIn('fake-key', repr(config))
-            self.assertEqual([], module.gdo_module_config())
+            self.assertEqual(['twitch_stream_url'], [field.get_name() for field in module.gdo_module_config()])
 
     def test_bad_values_are_rejected_without_echoing_file_contents(self):
         with TemporaryDirectory() as directory:

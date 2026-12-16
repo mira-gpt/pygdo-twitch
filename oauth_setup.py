@@ -22,7 +22,7 @@ PORT = 8765
 REDIRECT_URI = f'http://localhost:{PORT}'
 OAUTH = 'https://id.twitch.tv/oauth2/'
 SCOPES = {'user:read:chat', 'user:write:chat'}
-CONFIG = Path(__file__).with_name('secret.toml')
+CONFIG = Path(__file__).with_name('secret.toml').resolve()
 
 
 class NoRedirect(HTTPRedirectHandler):

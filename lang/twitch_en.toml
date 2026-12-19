@@ -1,4 +1,7 @@
 module_twitch = "Twitch"
+mt_twitch_live = "Twitch live status"
+md_twitch_live = "Check Twitch for live status, viewer count and uptime."
+msg_twitch_live = "Twitch: %s"
 cfg_twitch_stream_url = "GLStream: public Twitch channel URL"
 
 mt_twitch_overview = "twitchs"

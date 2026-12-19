@@ -89,6 +89,10 @@ stopped Twitch publisher does not stop GLStream. Nothing starts automatically.
 
 - `twitch.overview`: Module overview.
 - `twitch.stream [status|test|start|stop]`: Owner-only publisher control.
+- `twitch.live`: owner TCP/Bash check against Twitch Helix (live viewers and elapsed H:MM:SS).
+  Dog polls every 15 seconds and shares the status through Redis for 45 seconds.
+  The video page uses the web heartbeat. Without a configured channel URL it uses
+  the verified chat broadcaster login; set twitch_stream_url to override it.
 
 ## GDTs
 

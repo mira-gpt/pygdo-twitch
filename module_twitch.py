@@ -14,7 +14,6 @@ from gdo.twitch.config import TwitchConfig
 from gdo.twitch.Twitch import Twitch
 from gdo.twitch.LiveStatus import cached_status, check_status, verified_login
 from gdo.twitch.publisher import TwitchPublisher
-from gdo.ui.GDT_Link import GDT_Link
 
 from typing import TYPE_CHECKING
 
@@ -100,6 +99,3 @@ class module_twitch(GDO_Module):
     def gdo_load_scripts(self, page: 'GDT_Page'):
         self.add_js('js/pygdo-twitch.js')
         self.add_css('css/pygdo-twitch.css')
-
-    def gdo_init_sidebar(self, page: 'GDT_Page'):
-        page._left_bar.add_field(GDT_Link().href(self.href('overview')).text('module_twitch'))
